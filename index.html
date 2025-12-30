@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexGen P2P | Ultimate Merchant Suite</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --p: #0052ff; --bg: #f4f7f9; --dark: #0b0e11; --green: #0ecb81; --red: #f6465d; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: #1e2329; }
+        .hidden { display: none !important; }
+        header { background: var(--dark); color: white; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+        .card { background: white; border-radius: 12px; padding: 25px; border: 1px solid #eaecef; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .balance-box { background: linear-gradient(135deg, var(--p), #003db3); color: white; padding: 25px; border-radius: 12px; }
+        .btn { padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; width: 100%; transition: 0.3s; }
+        .btn-p { background: var(--p); color: white; }
+        input, select { width: 100%; padding: 11px; margin-top: 8px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        label { font-size: 11px; font-weight: bold; color: #666; display: block; margin-top: 10px; text-transform: uppercase; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .verified { background: var(--green); color: white; }
+        .pending { background: orange; color: white; }
+        .unverified { background: var(--red); color: white; }
+        .wallet-card { background: #fff9e6; border: 1px dashed #f3ba2f; padding: 15px; border-radius: 8px; margin-top: 15px; position: relative; }
+        .copy-badge { position: absolute; right: 10px; top: 10px; font-size: 10px; background: #f3ba2f; color: white; padding: 2px 6px; border-radius: 4px; cursor: pointer; }
+        #receipt-box { width: 350px; padding: 30px; background: white; border: 1px solid #ddd; position: fixed; left: -9999px; }
+    </style>
+</head>
+<body>
+
+<div id="receipt-box">
+    <center><h3>NEXGEN <span style="color:var(--p)">P2P</span></h3><p>OFFICIAL RECEIPT</p></center>
+    <hr>
+    <div style="display:flex; justify-content:space-between; margin:10px 0;"><span>ID:</span><b id="r-id"></b></div>
+    <div style="display:flex; justify-content:space-between; margin:10px 0;"><span>Asset:</span><b id="r-asset"></b></div>
+    <div style="display:flex; justify-content:space-between; margin:10px 0;"><span>Qty:</span><b id="r-qty"></b></div>
+    <div style="display:flex; justify-content:space-between; margin:10px 0;"><span>Total:</span><b id="r-total"></b></div>
+    <hr><center><b style="color:var(--green)">SECURED BY ESCROW</b></center>
+</div>
+
+<header>
+    <div style="font-size:22px; font-weight:bold;">NEXGEN <span style="color:var(--p)">P2P</span></div>
+    <div id="u-nav" class="hidden"><span id="u-email"></span> | <button onclick="location.reload()" style="background:none; border:1px solid white; color:white; border-radius:4px; cursor:pointer;">Logout</button></div>
+</header>
+
+<div class="container">
+    <div id="v-auth" style="max-width:400px; margin: 40px auto; grid-column: 1 / -1;">
+        <div class="card">
+            <h2 id="atitle" style="text-align:center;">Merchant Access</h2>
+            <label>Email</label><input type="email" id="ae">
+            <label id="p-label">Password</label><input type="password" id="ap">
+            <div id="extra-auth" class="hidden">
+                <label>Security Question</label>
+                <select id="aq"><option>First pet name?</option><option>Birth City?</option></select>
+                <label>Answer</label><input type="text" id="aan">
+            </div>
+            <button class="btn btn-p" onclick="handleAuth()" style="margin-top:20px;" id="abtn">Login</button>
+            <center style="margin-top:15px; font-size:13px;">
+                <span onclick="setAuthMode('SIGNUP')" style="color:var(--p); cursor:pointer;">Register Account</span> | 
+                <span onclick="setAuthMode('FORGOT')" style="color:#888; cursor:pointer;">Forgot Password?</span>
+            </center>
+        </div>
+    </div>
+
+    <div id="v-app" class="main hidden">
+        <div id="v-admin" class="card hidden" style="border-top: 5px solid var(--red);">
+            <h3 style="color:var(--red);">Admin Controls</h3>
+            <label>Update Commission (e.g. 0.02)</label>
+            <input type="number" id="adm-comm" step="0.01">
+            <button class="btn" onclick="updateCommission()" style="background:var(--red); color:white; margin-top:5px;">Save</button>
+            <hr>
+            <label>KYC Approval (User Email)</label>
+            <input type="text" id="adm-target">
+            <select id="adm-kyc-status"><option value="Verified">Approve</option><option value="Unverified">Reject</option></select>
+            <button class="btn" onclick="adminVerifyUser()" style="background:var(--dark); color:white; margin-top:5px;">Update Status</button>
+            <hr>
+            <label>Update User Balance</label>
+            <input type="number" id="adm-bal">
+            <button class="btn" onclick="updateBalance()" style="background:var(--p); color:white; margin-top:5px;">Credit Units</button>
+        </div>
+
+        <div class="balance-box">
+            <div style="display:flex; justify-content:space-between;">
+                <small>UNIT BALANCE</small>
+                <span id="kyc-badge" class="status-badge">...</span>
+            </div>
+            <div style="font-size:42px; font-weight:bold; margin:5px 0;"><span id="u-balance">0.00</span></div>
+            <div id="sync-status" style="font-size:9px; opacity:0.6;">Syncing...</div>
+        </div>
+
+        <div class="card" id="kyc-notice" style="background:#fff5f5; color:var(--red); border:1px solid var(--red); margin-top:15px;">
+            <b>Notice:</b> You must upload your ID in the sidebar and be verified to trade.
+        </div>
+
+        <div class="card" id="trade-card" style="opacity:0.3; pointer-events:none; margin-top:20px;">
+            <h3>Escrow Trade</h3>
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <button id="b-buy" onclick="setTradeMode('BUY')" class="btn" style="border:2px solid var(--green); background:#e6f9f0;">BUY</button>
+                <button id="b-sell" onclick="setTradeMode('SELL')" class="btn" style="border:1px solid #ddd; background:none;">SELL</button>
+            </div>
+            <label>Asset</label>
+            <select id="t-asset" onchange="updateWalletDisplay()">
+                <option value="USDT">USDT (TRC20)</option><option value="SIDRA">SIDRA</option>
+            </select>
+            <div id="buy-wallet" class="wallet-card">
+                <span class="copy-badge" onclick="copyWallet()">Copy</span>
+                <label style="color:#b08d1a;">PAY TO ADDRESS</label>
+                <div id="addr-text" style="font-weight:bold; word-break:break-all;">...</div>
+            </div>
+            <label>Quantity</label>
+            <input type="number" id="t-amt" oninput="calcTotal()">
+            <div id="price-box"><label>Price (USD/Unit)</label><input type="number" id="t-price" value="1" oninput="calcTotal()"></div>
+            <div style="margin-top:15px; padding:15px; background:#f0f4ff; border-radius:8px;">
+                <small>TOTAL VALUE (INCL. FEE):</small>
+                <div style="font-size:24px; font-weight:bold; color:var(--p);">$<span id="t-total">0.00</span></div>
+            </div>
+            <button class="btn btn-p" onclick="doTrade()" style="margin-top:20px;">Confirm & Download Receipt</button>
+        </div>
+    </div>
+
+    <div id="v-side" class="sidebar hidden">
+        <div class="card">
+            <h4>KYC & Identity</h4>
+            <label>Full Name</label><input type="text" id="kyc-name">
+            <label>Upload ID Image</label>
+            <input type="file" id="kyc-file" accept="image/*" style="font-size:11px;">
+            <button onclick="submitKYC()" class="btn" style="background:orange; color:white; margin-top:10px;">Submit for Verification</button>
+        </div>
+        <div class="card">
+            <h4>Bank Payout</h4>
+            <label>Bank</label><input type="text" id="bnk-n">
+            <label>Account</label><input type="text" id="bnk-a">
+            <label>Owner</label><input type="text" id="bnk-o">
+            <button onclick="saveBank()" class="btn btn-p" style="margin-top:10px;">Save Profile</button>
+        </div>
+        <div id="trade-list" class="card" style="font-size:11px;"><h4>Activity</h4></div>
+    </div>
+</div>
+
+<script>
+    const API = "https://script.google.com/macros/s/AKfycbzz5jwtZHkxPRfixSRUqY_11Lno5D7synk3MhxmWZlaPSIOsiZKI-Xn41-MKBlI3Njj/exec"; 
+    let authMode="LOGIN", tradeMode="BUY", session={e:""}, wallets={}, commRate=0.02;
+
+    function setAuthMode(m){
+        authMode=m; document.getElementById('extra-auth').classList.toggle('hidden', m==='LOGIN');
+    }
+
+    async function handleAuth(){
+        const e=document.getElementById('ae').value, p=document.getElementById('ap').value;
+        if(authMode==="SIGNUP"){
+            await fetch(API,{method:"POST",body:JSON.stringify({action:"signup",email:e,pass:p,question:document.getElementById('aq').value,answer:document.getElementById('aan').value})});
+            alert("Registered!"); setAuthMode('LOGIN');
+        } else if(authMode==="FORGOT"){
+            const res=await(await fetch(API,{method:"POST",body:JSON.stringify({action:"resetPassword",email:e,question:document.getElementById('aq').value,answer:document.getElementById('aan').value,newPass:p})})).json();
+            alert(res.status==="success"?"Password Changed":"Error");
+        } else {
+            const res=await(await fetch(`${API}?action=login&e=${e}&p=${p}`)).json();
+            if(res.status==="success"){
+                session.e=e; document.getElementById('v-auth').classList.add('hidden');
+                document.getElementById('v-app').classList.remove('hidden'); document.getElementById('v-side').classList.remove('hidden');
+                document.getElementById('u-nav').classList.remove('hidden'); document.getElementById('u-email').innerText=e;
+                document.getElementById('bnk-n').value=res.bankName||""; document.getElementById('bnk-a').value=res.bankAcc||""; document.getElementById('bnk-o').value=res.bankOwner||"";
+                if(res.role==="ADMIN")document.getElementById('v-admin').classList.remove('hidden');
+                setInterval(autoSync, 10000); autoSync();
+            } else alert("Failed");
+        }
+    }
+
+    async function autoSync(){
+        const res=await(await fetch(`${API}?action=getAdminData`)).json();
+        wallets=res.settings.wallets; commRate=parseFloat(res.settings.commission);
+        document.getElementById('adm-comm').value=commRate; updateWalletDisplay();
+        const me=res.users.find(u=>u[0]===session.e);
+        if(me){
+            const status=me[6]; const badge=document.getElementById('kyc-badge');
+            badge.innerText=status; badge.className="status-badge "+status.toLowerCase();
+            if(status==="Verified"){ 
+                document.getElementById('trade-card').style.opacity="1"; document.getElementById('trade-card').style.pointerEvents="all";
+                document.getElementById('kyc-notice').classList.add('hidden');
+            }
+            document.getElementById('u-balance').innerText=parseFloat(me[11]).toFixed(2);
+        }
+        let h="<h4>History</h4>";
+        res.trades.slice(1).filter(t=>t[2]===session.e).forEach(t=>{ h+=`<div style='border-bottom:1px solid #eee;padding:5px 0'><b>#${t[1]}</b>: ${t[9]} ${t[3]}<br><small>${t[6]}</small></div>`; });
+        document.getElementById('trade-list').innerHTML=h;
+    }
+
+    function calcTotal(){
+        const q=document.getElementById('t-amt').value||0, p=document.getElementById('t-price').value||0;
+        document.getElementById('t-total').innerText=((q*p)*(1+commRate)).toFixed(2);
+    }
+
+    function setTradeMode(m){
+        tradeMode=m; document.getElementById('buy-wallet').classList.toggle('hidden', m==='SELL'); calcTotal();
+    }
+
+    function updateWalletDisplay(){ document.getElementById('addr-text').innerText=wallets[document.getElementById('t-asset').value]||""; }
+    function copyWallet(){ navigator.clipboard.writeText(document.getElementById('addr-text').innerText); alert("Copied"); }
+
+    function submitKYC(){
+        const reader = new FileReader();
+        const file = document.getElementById('kyc-file').files[0];
+        if(!file) return alert("Select ID image");
+        reader.onload = async function(){
+            const d={action:"submitKYC",email:session.e,fullName:document.getElementById('kyc-name').value,idImage:reader.result};
+            await fetch(API,{method:"POST",body:JSON.stringify(d)});
+            alert("KYC Submitted"); autoSync();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async function doTrade(){
+        const q=document.getElementById('t-amt').value, p=document.getElementById('t-price').value, tot=(q*p)*(1+commRate);
+        const d={action:"submitTrade",email:session.e,crypto:document.getElementById('t-asset').value,amount:q,price:p,totalValue:tot.toFixed(2),type:tradeMode,bankName:document.getElementById('bnk-n').value,bankAcc:document.getElementById('bnk-a').value,bankOwner:document.getElementById('bnk-o').value};
+        const res=await(await fetch(API,{method:"POST",body:JSON.stringify(d)})).json();
+        if(res.status==="success"){
+            document.getElementById('r-id').innerText="TX-"+Math.random(); document.getElementById('r-asset').innerText=d.crypto;
+            document.getElementById('r-qty').innerText=q; document.getElementById('r-total').innerText="$"+tot.toFixed(2);
+            html2canvas(document.getElementById('receipt-box')).then(c=>{ const l=document.createElement('a');l.download='Receipt.png';l.href=c.toDataURL();l.click(); });
+            autoSync();
+        } else alert(res.msg);
+    }
+
+    async function updateCommission(){ await fetch(API,{method:"POST",body:JSON.stringify({action:"updateCommission",commission:document.getElementById('adm-comm').value})}); alert("Updated"); }
+    async function adminVerifyUser(){ await fetch(API,{method:"POST",body:JSON.stringify({action:"adminVerify",targetEmail:document.getElementById('adm-target').value,newStatus:document.getElementById('adm-kyc-status').value})}); alert("Status Updated"); }
+    async function updateBalance(){ await fetch(API,{method:"POST",body:JSON.stringify({action:"updateBalance",targetEmail:document.getElementById('adm-target').value,newBalance:document.getElementById('adm-bal').value})}); alert("Balance Updated"); }
+    async function saveBank(){ await fetch(API,{method:"POST",body:JSON.stringify({action:"saveBank",email:session.e,bankName:document.getElementById('bnk-n').value,bankAcc:document.getElementById('bnk-a').value,bankOwner:document.getElementById('bnk-o').value})}); alert("Bank Saved"); }
+</script>
+</body>
+</html>
